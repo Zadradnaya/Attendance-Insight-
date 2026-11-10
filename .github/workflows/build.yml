@@ -1,12 +1,52 @@
-
-name: Build test installers
-
 on:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
-  test:
-    runs-on: ubuntu-latest
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            label: windows
+            args: ''
+          - os: macos-latest
+            label: mac-apple-silicon
+            args: '--target aarch64-apple-darwin'
+          - os: macos-latest
+            label: mac-intel
+            args: '--target x86_64-apple-darwin'
+    runs-on: ${{ matrix.os }}
     steps:
-      - name: Verify GitHub Actions
-        run: echo "GitHub Actions is working!"
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.os == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: './src-tauri -> target'
+      - name: Install JavaScript dependencies
+        run: npm install --no-audit --no-fund
+      - name: Generate desktop icons
+        run: npx tauri icon public/app-icon.png
+      - name: Build desktop application
+        uses: tauri-apps/tauri-action@v1
+        with:
+          args: ${{ matrix.args }}
+      - name: Save installers for private testing
+        uses: actions/upload-artifact@v4
+        with:
+          name: attendance-insight-${{ matrix.label }}
+          path: |
+            src-tauri/target/**/release/bundle/dmg/*.dmg
+            src-tauri/target/**/release/bundle/macos/*.app
+            src-tauri/target/release/bundle/nsis/*-setup.exe
+            src-tauri/target/release/bundle/msi/*.msi
+          if-no-files-found: error
+          retention-days: 7
