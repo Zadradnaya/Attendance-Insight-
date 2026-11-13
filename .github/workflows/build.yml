@@ -37,7 +37,7 @@ jobs:
       - name: Install JavaScript dependencies
         run: bun install
       - name: Generate desktop icons
-        run: npx tauri icon public/app-icon.png
+        run: bun run tauri icon public/app-icon.png
       - name: Build desktop application
         uses: tauri-apps/tauri-action@v1
         with:
