@@ -1,4 +1,4 @@
-ame: Build test installers
+name: Build test installers
 
 on:
   workflow_dispatch:
