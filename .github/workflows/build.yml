@@ -1,4 +1,4 @@
-name: Build test installers
+ame: Build test installers
 
 on:
   workflow_dispatch:
@@ -37,7 +37,15 @@ jobs:
       - name: Install JavaScript dependencies
         run: bun install
       - name: Generate desktop icons
-        run: bun run tauri icon public/app-icon.png
+        run: |
+          bun run tauri icon public/app-icon.png --output src-tauri/icons
+          node -e "const fs=require('fs');const p='src-tauri/tauri.conf.json';const config=JSON.parse(fs.readFileSync(p,'utf8'));config.bundle.icon=['icons/32x32.png','icons/128x128.png','icons/128x128@2x.png','icons/icon.icns','icons/icon.ico'];fs.writeFileSync(p,JSON.stringify(config,null,2));"
+      - name: Verify generated icons
+        shell: bash
+        run: |
+          ls -la src-tauri/icons
+          test -f src-tauri/icons/icon.ico
+          test -f src-tauri/icons/icon.icns
       - name: Build desktop application
         uses: tauri-apps/tauri-action@v1
         with:
