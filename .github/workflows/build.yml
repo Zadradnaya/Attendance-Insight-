@@ -1,3 +1,5 @@
+name: Build test installers
+
 on:
   workflow_dispatch:
 
