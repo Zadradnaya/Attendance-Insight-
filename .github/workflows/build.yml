@@ -25,6 +25,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - uses: oven-sh/setup-bun@v2
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.os == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
@@ -32,7 +33,7 @@ jobs:
         with:
           workspaces: './src-tauri -> target'
       - name: Install JavaScript dependencies
-        run: npm install --no-audit --no-fund
+        run: bun install
       - name: Generate desktop icons
         run: npx tauri icon public/app-icon.png
       - name: Build desktop application
