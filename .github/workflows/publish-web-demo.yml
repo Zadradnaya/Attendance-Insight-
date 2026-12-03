@@ -20,13 +20,10 @@ permissions:
 
 concurrency:
   group: github-pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  build:
     runs-on: ubuntu-latest
     steps:
       - name: Check out source
@@ -45,6 +42,36 @@ jobs:
         uses: actions/upload-pages-artifact@v4
         with:
           path: dist
-      - name: Publish website
-        id: deployment
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.publish1.outputs.page_url || steps.publish2.outputs.page_url || steps.publish3.outputs.page_url }}
+    steps:
+      - name: Publish website (attempt 1)
+        id: publish1
+        continue-on-error: true
         uses: actions/deploy-pages@v4
+      - name: Pause before retry
+        if: steps.publish1.outcome == 'failure'
+        run: sleep 15
+      - name: Publish website (attempt 2)
+        id: publish2
+        if: steps.publish1.outcome == 'failure'
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+      - name: Pause before final retry
+        if: steps.publish1.outcome == 'failure' && steps.publish2.outcome == 'failure'
+        run: sleep 30
+      - name: Publish website (attempt 3)
+        id: publish3
+        if: steps.publish1.outcome == 'failure' && steps.publish2.outcome == 'failure'
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+      - name: Verify publication
+        if: steps.publish1.outcome != 'success' && steps.publish2.outcome != 'success' && steps.publish3.outcome != 'success'
+        run: |
+          echo "GitHub Pages still could not retrieve the uploaded artifact. Check GitHub status and the Upload website log."
+          exit 1
